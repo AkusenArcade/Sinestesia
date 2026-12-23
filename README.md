@@ -39,6 +39,7 @@ disegnano quello che esce. Aperta da sola ascolta il desktop.
 
 - Una cartella va per album, disco e traccia, poi per nome, sottocartelle
   comprese. I file scelti a mano restano nell'ordine dato.
+- Un brano segue l'altro senza pausa: un album dal vivo resta intero.
 - In basso il brano; un clic sulla copertina apre la coda. Tutto sparisce
   quando la mano è ferma da due secondi.
 - `Spazio` pausa, `←` `→` 5 secondi, `N` e `P` successivo e precedente, `L` la

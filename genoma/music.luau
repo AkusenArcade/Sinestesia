@@ -21,6 +21,8 @@ export type Song = {
     duration: number?,
     -- La cartella è in ordine (i suoi tag letti), o i file sono dati a mano.
     group: number,
+    -- Non si è potuto leggere: non si mette in fila, si prova al suo turno.
+    broken: boolean?,
 }
 
 M.queue = g.signal({} :: { Song })
@@ -108,6 +110,7 @@ local function say(text: string)
 end
 
 local start: (song: Song) -> ()
+local arm: () -> ()
 local function next_song(by: number): Song?
     return g.untracked(function() return M.queue.value[place() + by] end)
 end
@@ -132,9 +135,33 @@ player = g.player {
         local after = next_song(1)
         if after then g.after(0, function() start(after) end) end
     end,
+    -- La successiva è già partita, senza pausa.
+    on_next = function(src: string)
+        refused = 0
+        local song = next_song(1)
+        if not song or song.path ~= src then
+            song = nil
+            for _, s in g.untracked(function() return M.queue.value end) do
+                if s.path == src then
+                    song = s
+                    break
+                end
+            end
+        end
+        if song then M.at.value = song.id end
+        arm()
+    end,
     on_error = failed,
 }
 M.player = player
+
+-- La successiva si dice al player prima, e parte senza pausa: un album
+-- dal vivo resta intero.
+function arm()
+    if g.untracked(function() return M.at.value end) == 0 then return end
+    local after = next_song(1)
+    pcall(function() player:queue(if after and not after.broken then after.path else nil) end)
+end
 g.watch(function() return player.position > 0.2 end, function(on: boolean) if on then refused = 0 end end)
 
 function start(song: Song)
@@ -143,7 +170,7 @@ function start(song: Song)
         player:open(song.path)
         player:play()
     end)
-    if not ok then failed() end
+    if ok then arm() else failed() end
 end
 M.play = start
 
@@ -281,6 +308,7 @@ local function show(groups: { Group })
         for _, s in group.songs do table.insert(all, s) end
     end
     M.queue.value = all
+    arm()
 end
 
 -- I tag di un gruppo dopo l'altro: ogni cartella va in ordine quando si
@@ -305,6 +333,8 @@ local function learn(groups: { Group }, ticket: number, first: () -> ())
                             artist = t.artist or t.album_artist, album = t.album,
                             disc = t.disc, track = t.track, duration = t.duration,
                         }
+                    else
+                        s.broken = true
                     end
                 end
                 if not group.given then table.sort(group.songs, by_album) end

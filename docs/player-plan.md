@@ -1,6 +1,6 @@
 # Sinestesia lettore audio: proposta
 
-Stato: fasi 1 e 2 **costruite** il 2026-12-23, provate in uno Stroma isolato
+Stato: fasi 1, 2 e 3 **costruite** il 2026-12-23, provate in uno Stroma isolato
 con file muti; attendono la prova di Akusen. Scelte sue in fondo.
 
 ## L'idea
