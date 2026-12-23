@@ -1,7 +1,6 @@
 # Sinestesia lettore audio: proposta
 
-Stato: fasi 1, 2 e 3 **costruite** il 2026-12-23, provate in uno Stroma isolato
-con file muti; attendono la prova di Akusen. Scelte sue in fondo.
+Stato: **pubblicato** nella 1.2.0 il 2026-12-23, provato da Akusen. Scelte sue in fondo.
 
 ## L'idea
 
@@ -12,7 +11,7 @@ quella musica. Nessuna libreria, nessun database: si apre qualcosa e suona.
 ## Cosa c'è già in Genoma
 
 - `g.player` suona i file audio: posizione, salto, volume, velocità.
-- `g.player.tags` (3dd36d8, non pubblicato): titolo, artista, album, traccia,
+- `g.player.tags` (3dd36d8): titolo, artista, album, traccia,
   anno e copertina. Provato su FLAC, MP3, Opus, M4A.
 - `@genoma/spectrum` dà le bande dell'uscita audio.
 - L'MPRIS di Fitocromo (`core/mpris.luau`), da adattare: la cellula media di
