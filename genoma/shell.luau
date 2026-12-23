@@ -4,14 +4,21 @@
 --
 --   genoma ~/Documents/Development/Sinestesia/genoma
 --
+-- Con dei file o una cartella li suona (music.luau) e ne disegna il suono;
+-- senza, ascolta il desktop.
+--
 -- F11: schermo intero (e niente controlli); H: nasconde o mostra i
--- controlli; Esc: torna in finestra. La cattura gira finché la finestra
+-- controlli; Esc: torna in finestra. Con una coda: Spazio pausa, frecce
+-- ±5 s, N e P successivo e precedente, L la coda. La cattura gira finché la finestra
 -- c'è. La chrome segue il tema del desktop (il kit legge il file del tema
 -- condiviso che Bioma scrive); l'area del visualizzatore resta nera.
 local g = require("@genoma")
 local kit = require("@genoma/kit")
 local spectrum = require("@genoma/spectrum")
 local config = require("config")
+local music = require("music")
+local cover_colours = require("cover_colours")
+require("mpris")
 
 local theme = kit.theme
 
@@ -66,17 +73,22 @@ end)
 -- ---- Colori --------------------------------------------------------------------
 
 -- Automatici: l'accento del tema e la stessa tinta schiarita (Sinestesia,
--- src/theme.rs). Manuali: i due scelti.
+-- src/theme.rs). Dalla copertina: i suoi due, e il tema quando non c'è.
+-- Manuali: i due scelti.
 local function lighten(hex: string, t: number): string
     local c = g.colour.parse(hex) or { r = 1, g = 1, b = 1, a = 1 }
     return g.colour.format(c.r + (1 - c.r) * t, c.g + (1 - c.g) * t, c.b + (1 - c.b) * t)
 end
 local function colour_a(): string
-    if get("color_mode") == "auto" then return theme.get("accent") end
+    local pair = cover_colours.pair.value
+    if get("color_mode") == "cover" and pair then return pair.a end
+    if get("color_mode") ~= "manual" then return theme.get("accent") end
     return get("color_a")
 end
 local function colour_b(): string
-    if get("color_mode") == "auto" then return lighten(theme.get("accent"), 0.5) end
+    local pair = cover_colours.pair.value
+    if get("color_mode") == "cover" and pair then return pair.b end
+    if get("color_mode") ~= "manual" then return lighten(theme.get("accent"), 0.5) end
     return get("color_b")
 end
 
@@ -498,7 +510,7 @@ local content = g.box {
         on_choose = set_source,
     }),
     row("Colori", ui.segmented {
-        options = function() return { { key = "auto", label = "Tema" }, { key = "manual", label = "Scelti" } } end,
+        options = function() return { { key = "auto", label = "Tema" }, { key = "manual", label = "Scelti" }, { key = "cover", label = "Copertina" } } end,
         current = function() return get("color_mode") end,
         on_choose = function(key: string) set("color_mode", key) end,
     }, swatch("A", colour_a), swatch("B", colour_b)),
@@ -527,6 +539,54 @@ local BUTTON = look.cell_height
 local MARGIN = 18
 local GAP_UP = 10
 
+-- Il brano: con una coda la sua cella sta in basso, il bottone accanto. Va
+-- via quando la mano è ferma da due secondi, e il bottone con lei.
+local song_ui = require("ui/song")
+local awake = g.signal(false)
+local held = g.signal(false)
+local function hold(inside: boolean) held.value = inside end
+local sleeping: any = nil
+local function active()
+    if sleeping then sleeping:stop() end
+    if not g.untracked(function() return awake.value end) then awake.value = true end
+    sleeping = g.after(2, function()
+        sleeping = nil
+        awake.value = false
+    end)
+end
+-- Un brano nuovo si presenta.
+g.watch(function() return music.at.value end, function(id: number) if id ~= 0 then active() end end)
+
+local function has_song(): boolean return #music.queue.value > 0 end
+local function shown(): boolean
+    return chrome.value and (not has_song() or awake.value or held.value or open.value or song_ui.open.value)
+end
+-- Vero finché `on` lo è, e per `seconds` ancora: quello che sfuma resta
+-- finché ha finito, poi se ne va (le pressioni lo troverebbero).
+local function lasting(on: () -> boolean, seconds: number): () -> boolean
+    local there = g.signal(g.untracked(on))
+    local going: any = nil
+    g.watch(on, function(now: boolean)
+        if going then going:stop() end
+        going = nil
+        if now then
+            there.value = true
+        else
+            going = g.after(seconds, function()
+                going = nil
+                there.value = false
+            end)
+        end
+    end)
+    return function() return there.value end
+end
+local shown_still = lasting(shown, 0.25)
+
+local SONG_GAP = 8
+local function song_w(): number return math.clamp(area.value.w - 2 * MARGIN - BUTTON - SONG_GAP, 200, 600) end
+local function song_x(): number return (area.value.w - song_w() - SONG_GAP - BUTTON) / 2 end
+local function song_y(): number return area.value.h - MARGIN - song_ui.HEIGHT end
+
 -- Il pannello c'è mentre è aperto e finché si chiude: tolto dopo, perché
 -- anche invisibile prenderebbe le pressioni (il hit-test di Genoma non
 -- guarda né il clip né l'opacità).
@@ -545,8 +605,16 @@ g.watch(function() return open.value end, function(on: boolean)
     end
 end)
 
-local function button_x(): number return (area.value.w - BUTTON) / 2 end
-local function button_y(): number return area.value.h - MARGIN - BUTTON end
+local function button_x(): number
+    if has_song() then return song_x() + song_w() + SONG_GAP end
+    return (area.value.w - BUTTON) / 2
+end
+local function button_y(): number
+    if has_song() then return song_y() + (song_ui.HEIGHT - BUTTON) / 2 end
+    return area.value.h - MARGIN - BUTTON
+end
+-- Dove finisce il pannello aperto: sopra il bottone, o sopra il brano.
+local function panel_bottom(): number return (if has_song() then song_y() else button_y()) - GAP_UP end
 
 -- La cella aperta: nasce dal bottone e sale sopra di lui.
 local panel = g.capsule {
@@ -558,7 +626,7 @@ local panel = g.capsule {
         return if open.value then (area.value.w - PANEL_W) / 2 else button_x()
     end,
     offset_y = function()
-        return if open.value then button_y() - GAP_UP - panel_h.value else button_y()
+        return if open.value then panel_bottom() - panel_h.value else button_y()
     end,
     width = function() return if open.value then PANEL_W else BUTTON end,
     height = function() return if open.value then panel_h.value else BUTTON end,
@@ -596,7 +664,9 @@ local button = g.capsule {
     name = "Controlli",
     overlay = true,
     attach = "corner",
-    present = function() return chrome.value end,
+    present = shown_still,
+    opacity = function() return if shown() then 1 else 0 end,
+    on_hover = hold,
     offset_x = button_x,
     offset_y = button_y,
     width = BUTTON,
@@ -606,9 +676,12 @@ local button = g.capsule {
     rim_top = function() return if open.value then look.primary() else look.rim() end,
     rim_bottom = function() return if open.value then look.primary() else look.line() end,
     backdrop_blur = 14,
-    transition = { fill = "ui_change", rim_top = "ui_change", rim_bottom = "ui_change" },
+    transition = { fill = "ui_change", rim_top = "ui_change", rim_bottom = "ui_change", opacity = "ui_change" },
     on_press = function() end,
-    on_click = function() open.value = not g.untracked(function() return open.value end) end,
+    on_click = function()
+        song_ui.open.value = false
+        open.value = not g.untracked(function() return open.value end)
+    end,
     g.svg {
         overlay = true,
         attach = "corner",
@@ -628,26 +701,119 @@ local button = g.capsule {
 local outside = g.box {
     overlay = true,
     attach = "corner",
-    present = function() return open.value end,
+    present = function() return open.value or song_ui.open.value end,
     width = function() return area.value.w end,
     height = function() return area.value.h end,
-    on_click = function() open.value = false end,
+    on_click = function()
+        open.value = false
+        song_ui.open.value = false
+    end,
 }
+
+-- La cella del brano e la coda: una sola cella aperta alla volta.
+g.watch(function() return song_ui.open.value end, function(on: boolean) if on then open.value = false end end)
+local song_cell = song_ui.cell {
+    present = lasting(function() return has_song() and shown() end, 0.25),
+    shown = function() return has_song() and shown() end,
+    x = song_x,
+    y = song_y,
+    width = song_w,
+    hold = hold,
+}
+local function queue_shown(): boolean return song_ui.open.value and has_song() and chrome.value end
+local queue_cell = song_ui.queue {
+    present = lasting(queue_shown, 0.3),
+    shown = queue_shown,
+    x = song_x,
+    bottom = panel_bottom,
+    width = song_w,
+    most = function() return math.max(60, math.min(360, panel_bottom() - MARGIN)) end,
+    hold = hold,
+}
+
+-- Qualcosa da dire, per poco: un file che non si suona, una cartella vuota.
+local notice = g.capsule {
+    id = "notice",
+    overlay = true,
+    attach = "corner",
+    present = function() return music.notice.value ~= "" end,
+    offset_x = function() return (area.value.w - math.min(420, area.value.w - 2 * MARGIN)) / 2 end,
+    offset_y = MARGIN,
+    width = function() return math.min(420, area.value.w - 2 * MARGIN) end,
+    height = 36,
+    align = "center",
+    justify = "center",
+    radius = look.round(18),
+    fill = look.glass,
+    rim_top = look.rim,
+    rim_bottom = look.line,
+    backdrop_blur = 14,
+    g.text {
+        text = function() return music.notice.value end,
+        max_width = function() return math.min(420, area.value.w - 2 * MARGIN) - 28 end,
+        color = look.text,
+        font = look.expressive,
+        size = look.font_secondary,
+    },
+}
+
+-- ---- Aprire ----------------------------------------------------------------------------
+
+-- Da qui si disegna quello che esce: chi ascoltava il microfono passa
+-- all'uscita.
+local function open_music(paths: { string })
+    music.open(paths, function() set_source("output") end)
+end
+do
+    local asked: { string } = {}
+    for line in string.gmatch(g.env("SINESTESIA_OPEN") or "", "[^\n]+") do table.insert(asked, line) end
+    open_music(asked)
+end
+-- `open TOKEN`, con i percorsi nel file che il lanciatore lascia: la
+-- finestra aperta li prende e viene avanti ("-" per nessun token).
+g.ipc("sinestesia", {
+    open = function(token: string, ...: string): string
+        open_music({ table.concat({ ... }, " ") })
+        if token and token ~= "-" then g.activate(token) end
+        return "ok"
+    end,
+})
 
 -- ---- La finestra ----------------------------------------------------------------------
 
 local function key(name: string, text: string?)
-    if name == "F11" then
+    local playing = g.untracked(has_song)
+    local letter = string.lower(text or "")
+    if playing and (text == " " or name == "Left" or name == "Right" or letter == "n" or letter == "p" or letter == "l") then
+        active()
+        if text == " " then
+            music.toggle()
+        elseif name == "Left" or name == "Right" then
+            music.seek_by(if name == "Left" then -5 else 5)
+        elseif letter == "l" then
+            chrome.value = true
+            song_ui.open.value = not g.untracked(function() return song_ui.open.value end)
+        else
+            music.go(if letter == "n" then 1 else -1)
+        end
+    elseif name == "F11" then
         local on = not g.untracked(function() return whole.value end)
         whole.value = on
         chrome.value = not on
-        if on then open.value = false end
+        if on then
+            open.value = false
+            song_ui.open.value = false
+        end
     elseif text == "h" or text == "H" then
         chrome.value = not g.untracked(function() return chrome.value end)
-        if not chrome.value then open.value = false end
-    elseif name == "Escape" then
-        if g.untracked(function() return open.value end) then
+        if not chrome.value then
             open.value = false
+            song_ui.open.value = false
+        end
+    elseif name == "Escape" then
+        if g.untracked(function() return open.value or song_ui.open.value end) then
+            open.value = false
+            song_ui.open.value = false
         else
             whole.value = false
             chrome.value = true
@@ -656,7 +822,11 @@ local function key(name: string, text: string?)
 end
 
 return g.window {
-    title = "Sinestesia",
+    title = function()
+        local title, who = music.title(), music.artist()
+        if title == "" then return "Sinestesia" end
+        return if who ~= "" then who .. " – " .. title else title
+    end,
     app_id = "dev.akusen.sinestesia",
     width = 1100,
     height = 640,
@@ -675,9 +845,14 @@ return g.window {
         fill = "#000000",
         catch = true,
         on_key = key,
+        on_move = active,
+        on_drop = function(drop: { files: { string } }) open_music(drop.files) end,
         stage,
         outside,
+        queue_cell,
         panel,
+        song_cell,
         button,
+        notice,
     },
 }

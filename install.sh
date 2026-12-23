@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installa Sinestesia a livello utente (~/.local), senza permessi di root.
-# Serve genoma (0.1.21 o successivo) nel PATH.
+# Serve genoma (0.1.50 o successivo) nel PATH.
 set -euo pipefail
 
 cd "$(dirname "$0")"

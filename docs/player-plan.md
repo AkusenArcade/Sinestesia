@@ -1,7 +1,7 @@
 # Sinestesia lettore audio: proposta
 
-Stato: **proposta**, 2026-12-23. Niente è costruito nell'app; le scelte in
-fondo sono di Akusen.
+Stato: fasi 1 e 2 **costruite** il 2026-12-23, provate in uno Stroma isolato
+con file muti; attendono la prova di Akusen. Scelte sue in fondo.
 
 ## L'idea
 
@@ -34,7 +34,10 @@ quella musica. Nessuna libreria, nessun database: si apre qualcosa e suona.
 3. Passaggio senza pausa fra i brani (gapless): lavoro in Genoma.
 4. Pacchetto: tipi MIME audio nel file `.desktop`, release dopo Genoma.
 
-## Scelte aperte
+## Scelte (Akusen, 2026-12-23)
+
+Tutte A, tranne la 4: B, i colori dalla copertina come terza voce.
+
 
 1. **Ordine in una cartella.** A: disco e numero di traccia, poi nome
    (proposta). B: solo il nome.

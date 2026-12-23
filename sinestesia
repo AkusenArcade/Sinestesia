@@ -2,5 +2,28 @@
 # Lancia Sinestesia: l'app Genoma in SINESTESIA_DIR (quella del pacchetto
 # di default). Un socket IPC suo, per non incontrare la shell né altre app
 # Genoma: `GENOMA_IPC=sinestesia genoma ipc …`.
+#
+#   sinestesia                       ascolta il desktop
+#   sinestesia [file o cartella …]   li suona
+#
+# Percorsi o URI file://. Con una finestra già aperta, un percorso solo va a
+# lei. GENOMA dice un altro genoma con cui aprirla.
 dir="${SINESTESIA_DIR:-/usr/share/sinestesia}"
-GENOMA_IPC="${GENOMA_IPC:-sinestesia}" exec genoma "$dir" "$@"
+run="${GENOMA:-genoma}"
+export GENOMA_IPC="${GENOMA_IPC:-sinestesia}"
+open=
+for a in "$@"; do
+    case "$a" in
+        file://*)
+            a=$(printf '%s' "${a#file://}" | sed 's/\\/\\\\/g; s/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')
+            a=$(printf '%b' "$a") ;;
+        /*) ;;
+        *) a="$PWD/$a" ;;
+    esac
+    open="$open$a
+"
+done
+if [ $# -eq 1 ] && "$run" ipc sinestesia open "${XDG_ACTIVATION_TOKEN:--}" "${open%?}" >/dev/null 2>&1; then
+    exit 0
+fi
+SINESTESIA_OPEN="$open" exec "$run" "$dir"

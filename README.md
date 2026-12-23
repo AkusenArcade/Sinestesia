@@ -1,6 +1,6 @@
 # Sinestesia
 
-Visualizzatore audio per Linux. Dalla 1.0 è un'app **Genoma** (Rust + Luau,
+Visualizzatore e lettore audio per Linux. Dalla 1.0 è un'app **Genoma** (Rust + Luau,
 `~/Documents/Development/Genoma`) nello stile di **Bioma**: gli effetti sono
 shader e simulazioni sulla GPU, l'audio lo cattura Genoma (`genoma spectrum`,
 PipeWire), l'interfaccia segue il tema del desktop.
@@ -31,10 +31,25 @@ PipeWire), l'interfaccia segue il tema del desktop.
 Layout speculare: centro = basse, bordi = alte; metà sinistra = canale L. In
 ingresso il microfono, mono, è specchiato sui due lati.
 
+## Suonare
+
+`sinestesia file.flac`, `sinestesia ~/Musica/Album`, "Apri con" dal file
+manager, o file e cartelle trascinati nella finestra: li suona, e gli effetti
+disegnano quello che esce. Aperta da sola ascolta il desktop.
+
+- Una cartella va per album, disco e traccia, poi per nome, sottocartelle
+  comprese. I file scelti a mano restano nell'ordine dato.
+- In basso il brano; un clic sulla copertina apre la coda. Tutto sparisce
+  quando la mano è ferma da due secondi.
+- `Spazio` pausa, `←` `→` 5 secondi, `N` e `P` successivo e precedente, `L` la
+  coda. I tasti multimediali e la cellula media di Bioma passano da MPRIS.
+- I colori degli effetti possono venire dalla copertina: quella dentro il
+  file, o `cover`, `folder`, `front`, `album` (jpg, png, webp) nella cartella.
+
 ## Uso
 
 - I controlli non si vedono finché non servono: la capsula in basso apre la
-  cella con effetto, sorgente (uscita o ingresso), colori (dal tema o scelti),
+  cella con effetto, sorgente (uscita o ingresso), colori (dal tema, scelti o dalla copertina),
   gain e scia (motion blur).
 - `F11` schermo intero, `H` nasconde la capsula, `Esc` chiude la cella o torna
   in finestra. La finestra si chiude dal compositor.
