@@ -74,13 +74,13 @@ local file = g.file { path = M.path, watch = false }
 function M.load(): Settings
     local data: { [string]: any } = {}
     if file.text then
-        local ok, parsed = pcall(g.parse_json, file.text)
+        local ok, parsed = pcall(g.json.decode, file.text)
         if ok and type(parsed) == "table" then data = parsed end
     else
         local toml = g.file { path = toml_path, watch = false }
         if toml.text then
             data = from_toml(toml.text)
-            file:write(g.to_json(data, true))
+            file:write(g.json.encode(data, true))
         end
     end
     local out = table.clone(M.defaults) :: any
@@ -94,7 +94,7 @@ end
 
 -- Scritte tutte insieme, intere.
 function M.save(settings: Settings)
-    file:write(g.to_json(settings, true))
+    file:write(g.json.encode(settings, true))
 end
 
 M._from_toml = from_toml

@@ -5,7 +5,7 @@ pkgbase = sinestesia
 	url = https://github.com/AkusenArcade/Sinestesia
 	arch = any
 	license = MIT
-	depends = genoma>=0.1.50
+	depends = genoma>=0.1.65
 	depends = hicolor-icon-theme
 	source = sinestesia-1.2.1.tar.gz::https://github.com/AkusenArcade/Sinestesia/archive/refs/tags/v1.2.1.tar.gz
 	sha256sums = 2a6ef785aac07eeb26ef30a20d5653e6a3151e877ba91896be149c7019fe74c2
