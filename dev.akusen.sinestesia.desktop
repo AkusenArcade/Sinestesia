@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Sinestesia
-GenericName=Visualizzatore e lettore audio
-Comment=Visualizzatore audio per Linux, su Genoma nello stile di Bioma
+GenericName=Audio Visualiser and Player
+GenericName[it]=Visualizzatore e lettore audio
+Comment=Audio visualiser for Linux, on Genoma in the style of Bioma
+Comment[it]=Visualizzatore audio per Linux, su Genoma nello stile di Bioma
 Exec=sinestesia %U
 MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/mp4;audio/x-m4a;audio/m4a;audio/aac;audio/wav;audio/x-wav;audio/vnd.wave;audio/x-aiff;audio/aiff;audio/x-ms-wma;audio/x-ape;audio/x-wavpack;audio/x-matroska;audio/webm;audio/x-musepack;audio/x-speex;
 Icon=dev.akusen.sinestesia

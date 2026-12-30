@@ -119,7 +119,7 @@ function M.beside(by: number): boolean return M.queue.value[place() + by] ~= nil
 local function failed()
     local song = g.untracked(now)
     refused += 1
-    if song then say("Non si può suonare: " .. song.title) end
+    if song then say("Cannot be played: " .. song.title) end
     local after = next_song(1)
     if after and refused < #g.untracked(function() return M.queue.value end) then
         -- Fuori da chi racconta l'errore: open rifà il player.
@@ -362,7 +362,7 @@ function M.open(paths: { string }, on_found: (() -> ())?)
             if ticket ~= opening then return end
             local groups = gather(lines)
             if #groups == 0 then
-                say("Niente da suonare qui")
+                say("Nothing to play here")
                 return
             end
             if on_found then on_found() end

@@ -223,15 +223,15 @@ end
 -- Rilievo e Fase non vengono portati (Akusen, 2026-11-20): un config che
 -- li nomina mostra il primo.
 local EFFECTS = {
-    { key = "bars", label = "Barre", src = "effects/bars.wgsl" },
-    { key = "line", label = "Linea", src = "effects/line.wgsl" },
-    { key = "radial", label = "Radiale", src = "effects/radial.wgsl" },
-    { key = "linespectrum", label = "Linea Spettro", src = "effects/line_spectrum.wgsl" },
-    { key = "radialspectrum", label = "Radiale Spettro", src = "effects/radial_spectrum.wgsl" },
+    { key = "bars", label = "Bars", src = "effects/bars.wgsl" },
+    { key = "line", label = "Line", src = "effects/line.wgsl" },
+    { key = "radial", label = "Radial", src = "effects/radial.wgsl" },
+    { key = "linespectrum", label = "Line Spectrum", src = "effects/line_spectrum.wgsl" },
+    { key = "radialspectrum", label = "Radial Spectrum", src = "effects/radial_spectrum.wgsl" },
     { key = "tunnel", label = "Tunnel", src = "effects/tunnel.wgsl", values = tunnel_values },
-    { key = "solid", label = "Poliedro", compute = "effects/solid.wgsl", drawn = true, agents = solid.agents, values = solid_values },
+    { key = "solid", label = "Polyhedron", compute = "effects/solid.wgsl", drawn = true, agents = solid.agents, values = solid_values },
     { key = "imaging", label = "Imaging", src = "effects/imaging.wgsl", values = imaging_values },
-    { key = "nebula", label = "Nebulosa", compute = "effects/nebula.wgsl", values = nebula_values },
+    { key = "nebula", label = "Nebula", compute = "effects/nebula.wgsl", values = nebula_values },
 }
 local function effect_index(): number
     for i, e in EFFECTS do
@@ -397,7 +397,7 @@ table.insert(particles, g.emitter {
 local function unported(): string?
     local e = EFFECTS[effect_index()]
     if e.src or e.compute then return nil end
-    return e.label .. ": non ancora su Genoma"
+    return e.label .. ": not on Genoma yet"
 end
 
 local stage = g.capsule {
@@ -475,7 +475,7 @@ end
 
 local function swatch(which: string, colour: () -> string): any
     return kit.color_picker.button {
-        name = "Colore " .. which,
+        name = "Colour " .. which,
         color = colour,
         on_change = function(hex: string)
             set("color_mode", "manual")
@@ -486,8 +486,7 @@ end
 
 local GAIN_MIN, GAIN_MAX = 0.1, 10
 local function decimal(v: number, digits: number): string
-    local s = string.format("%." .. digits .. "f", v)
-    return (string.gsub(s, "%.", ","))
+    return string.format("%." .. digits .. "f", v)
 end
 
 local content = g.box {
@@ -501,16 +500,16 @@ local content = g.box {
         direction = "row",
         align = "start",
         gap = 12,
-        g.box { width = LABEL_W, height = 26, direction = "row", align = "center", ui.label("Effetto") },
+        g.box { width = LABEL_W, height = 26, direction = "row", align = "center", ui.label("Effect") },
         g.box(chips),
     },
-    row("Sorgente", ui.segmented {
-        options = function() return { { key = "output", label = "Uscita" }, { key = "input", label = "Ingresso" } } end,
+    row("Source", ui.segmented {
+        options = function() return { { key = "output", label = "Output" }, { key = "input", label = "Input" } } end,
         current = function() return get("source") end,
         on_choose = set_source,
     }),
-    row("Colori", ui.segmented {
-        options = function() return { { key = "auto", label = "Tema" }, { key = "manual", label = "Scelti" }, { key = "cover", label = "Copertina" } } end,
+    row("Colours", ui.segmented {
+        options = function() return { { key = "auto", label = "Theme" }, { key = "manual", label = "Chosen" }, { key = "cover", label = "Cover" } } end,
         current = function() return get("color_mode") end,
         on_choose = function(key: string) set("color_mode", key) end,
     }, swatch("A", colour_a), swatch("B", colour_b)),
@@ -523,8 +522,8 @@ local content = g.box {
             set("gain", math.floor((GAIN_MIN + v * (GAIN_MAX - GAIN_MIN)) * 10 + 0.5) / 10)
         end,
     }, ui.figure(function() return decimal(get("gain"), 1) end)),
-    row("Scia", ui.slider {
-        name = "Scia",
+    row("Trail", ui.slider {
+        name = "Trail",
         width = SLIDER_W,
         step = 0.05 / 0.95,
         value = function() return get("blur") / 0.95 end,
@@ -618,7 +617,7 @@ local function panel_bottom(): number return (if has_song() then song_y() else b
 
 -- La cella aperta: nasce dal bottone e sale sopra di lui.
 local panel = g.capsule {
-    name = "Controlli",
+    name = "Controls",
     overlay = true,
     attach = "corner",
     present = function() return panel_out.value and chrome.value end,
@@ -661,7 +660,7 @@ local panel = g.capsule {
 local button = g.capsule {
     id = "controls",
     role = "button",
-    name = "Controlli",
+    name = "Controls",
     overlay = true,
     attach = "corner",
     present = shown_still,

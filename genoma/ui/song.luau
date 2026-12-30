@@ -77,7 +77,7 @@ local function cover(side: number): any
     return g.capsule {
         id = "cover",
         role = "button",
-        name = "La coda",
+        name = "The queue",
         width = side,
         height = side,
         radius = look.round(10),
@@ -122,7 +122,7 @@ local function line(width: () -> number): any
     return g.box {
         id = "line",
         role = "slider",
-        name = "Posizione",
+        name = "Position",
         width = width,
         height = TALL,
         isolate = true,
@@ -221,10 +221,10 @@ function M.cell(t: { [string]: any }): any
                 },
                 g.box {
                     direction = "row",
-                    round { id = "previous", name = "Precedente", on_click = function() music.go(-1) end, glyphs = function(s) return { glyph("previous", 18, s) } end },
+                    round { id = "previous", name = "Previous", on_click = function() music.go(-1) end, glyphs = function(s) return { glyph("previous", 18, s) } end },
                     round {
                         id = "play",
-                        name = "Suona o ferma",
+                        name = "Play or pause",
                         on_click = music.toggle,
                         glyphs = function(s)
                             return {
@@ -233,7 +233,7 @@ function M.cell(t: { [string]: any }): any
                             }
                         end,
                     },
-                    round { id = "next", name = "Successivo", can = function() return music.beside(1) end, on_click = function() music.go(1) end, glyphs = function(s) return { glyph("next", 18, s) } end },
+                    round { id = "next", name = "Next", can = function() return music.beside(1) end, on_click = function() music.go(1) end, glyphs = function(s) return { glyph("next", 18, s) } end },
                 },
             },
             g.box {
